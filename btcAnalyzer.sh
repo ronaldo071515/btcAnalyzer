@@ -139,9 +139,8 @@ function unconfirmedTransactions() {
 	while [ "$(cat ut.tmp | wc -l)" == "1" ]; do
 		curl -s "$unconfirmed_transactions" | html2text > ut.tmp
 	done
-	echo $number_output
+
 	hashes=$(cat ut.tmp | grep -oP '/btc/\K[a-f0-9]{64}' | head -n $number_output)
-	echo $hashes
 
 	echo "Hash_Cantidad_Bitcoin_Tiempo" > ut.table
 
@@ -152,8 +151,9 @@ function unconfirmedTransactions() {
 		tiempo=$(echo "$registro" | grep -oE '[0-9]{2}/[0-9]{2}/[0-9]{4}, [0-9]{2}:[0-9]{2}')
 		echo "${hash}_${cantidad}_${bitcoin}_${tiempo}" >> ut.table
 	done
+	echo -ne "${yellowColour}"
 	printTable '_' "$(cat ut.table)"
-
+	echo -ne "${endColour}"
 	rm ut.t* 2>/dev/null
 	tput cnorm
 }
@@ -172,7 +172,7 @@ if [ $parameter_counter -eq 0  ]; then
 	helpPanel
 else # saber el valor de la variable explortion_mode y además imprimirla a nivel de sistema ejecuto el comando
 	if [ "$(echo $exploration_mode)" == "unconfirmed_transactions" ]; then
-		if [ !"$number_output" ]; then
+		if [ ! "$number_output" ]; then
 			number_output=100
 			unconfirmedTransactions $number_output
 		else
