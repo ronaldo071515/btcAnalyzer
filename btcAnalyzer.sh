@@ -16,7 +16,7 @@ trap ctrl_c INT # Llamar la función
 
 function ctrl_c(){
 	echo -e "\n${redColour}[!] Saliendo...\n${endColour}"
-	rm ut.t* 2>/dev/null
+	# rm ut.t* 2>/dev/null
 	# devolver el cursor normal con tput
 	tput cnorm; exit 1
 }
@@ -151,10 +151,33 @@ function unconfirmedTransactions() {
 		tiempo=$(echo "$registro" | grep -oE '[0-9]{2}/[0-9]{2}/[0-9]{4}, [0-9]{2}:[0-9]{2}')
 		echo "${hash}_${cantidad}_${bitcoin}_${tiempo}" >> ut.table
 	done
-	echo -ne "${yellowColour}"
-	printTable '_' "$(cat ut.table)"
-	echo -ne "${endColour}"
-	rm ut.t* 2>/dev/null
+
+	# s: indica sustitucion
+	# cat ut.table | tr '_' ' ' | awk '{print $2}' | grep -v "Cantidad" | tr -d '$' | sed 's/\..*//g' | tr -d ',' > money
+	cat ut.table | tr '_' ' ' | awk '{print $2}' | grep -v "Cantidad" | tr -d '$' | sed 's/\.//g' | sed '/,/!s/$/,00/' | tr -d ',' > money
+
+	money=0; cat money | while read money_in_line; do
+		let "money += 10#$money_in_line"
+		echo $money > money.tmp
+	done;
+
+	echo -n "Cantidad total_" > amount.table
+	echo "\$$(printf "%'.d\n" $(cat money.tmp))" >> amount.table
+
+	if [ "$(cat ut.table | wc -l)" != "1" ]; then
+		echo -ne "${yellowColour}"
+		printTable '_' "$(cat ut.table)"
+		echo -ne "${endColour}"
+		echo -ne "${grayColour}"
+		printTable '_' "$(cat amount.table)"
+		echo -ne "${endColour}"
+		rm ut.* money* amount.table 2>/dev/null
+		tput cnorm; exit 0
+	else
+		rm ut.t* 2>/dev/null
+	fi
+
+	rm ut.* money* amount.table
 	tput cnorm
 }
 
